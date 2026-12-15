@@ -172,7 +172,7 @@ class TestAntigravityManifestAndValidation(unittest.TestCase):
         self.assertTrue(manifest_path.is_file())
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(manifest["name"], "nrem")
-        self.assertEqual(manifest["version"], "0.1.0")
+        self.assertEqual(manifest["version"], "0.1.1")
         self.assertEqual(manifest["displayName"], "nrem")
         self.assertTrue(manifest["description"].strip())
         self.assertEqual(manifest["logo"], "assets/logo.svg")

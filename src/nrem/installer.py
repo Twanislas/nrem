@@ -767,7 +767,7 @@ def _populate_plugin_vendor(effective_repo: Path, plugin_dest: Path) -> dict[str
 
     init_file = dest_pkg / "__init__.py"
     if not init_file.is_file():
-        init_file.write_text('__version__ = "0.1.0"\n', encoding="utf-8")
+        init_file.write_text('__version__ = "0.1.1"\n', encoding="utf-8")
 
     _enforce_bin_executable(plugin_dest)
 
@@ -1088,7 +1088,7 @@ def bundle_standalone(repo_root: Path | str | None = None) -> dict[str, Any]:
         shutil.copytree(src_pkg, dest_pkg, symlinks=False, ignore=ignore_fn)
         init_file = dest_pkg / "__init__.py"
         if not init_file.exists():
-            init_file.write_text('__version__ = "0.1.0"\n', encoding="utf-8")
+            init_file.write_text('__version__ = "0.1.1"\n', encoding="utf-8")
 
         if prompts_src.is_dir():
             shutil.copytree(prompts_src, vendor_dir / "prompts", symlinks=False, ignore=ignore_fn)

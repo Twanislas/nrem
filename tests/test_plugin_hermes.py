@@ -117,7 +117,7 @@ class HermesManifestAndStaticAuditTests(unittest.TestCase):
         manifest = _parse_simple_yaml_mapping(raw)
 
         self.assertEqual(manifest.get("name"), "nrem")
-        self.assertEqual(manifest.get("version"), "0.1.0")
+        self.assertEqual(manifest.get("version"), "0.1.1")
         self.assertEqual(
             manifest.get("description"),
             "Autonomous Markdown + SQLite FTS5/TF-IDF memory provider for AI agents.",
