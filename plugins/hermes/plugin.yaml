@@ -1,5 +1,5 @@
 name: nrem
-version: "0.1.0"
+version: "0.1.1"
 description: "Autonomous Markdown + SQLite FTS5/TF-IDF memory provider for AI agents."
 author: "Twanislas"
 license: "Apache-2.0"

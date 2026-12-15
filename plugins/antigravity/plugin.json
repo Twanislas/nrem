@@ -1,6 +1,6 @@
 {
   "name": "nrem",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "nrem",
   "description": "Harness-agnostic Markdown + SQLite hybrid memory engine with ambient recall, loop-safe synthesis nudges, Zero-Secrets enforcement, and autonomous corpus consolidation.",
   "logo": "assets/logo.svg",

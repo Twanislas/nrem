@@ -37,7 +37,7 @@ from nrem.store import (
 try:
     from nrem import __version__
 except ImportError:
-    __version__ = "0.1.0"
+    __version__ = "0.1.1"
 
 
 def _cfg_from_args(args: argparse.Namespace) -> NremConfig:

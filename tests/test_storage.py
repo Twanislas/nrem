@@ -56,14 +56,14 @@ from nrem.store import (
 
 class PackageMetadataTests(unittest.TestCase):
     def test_version_and_pyproject_contract(self) -> None:
-        self.assertEqual(nrem.__version__, "0.1.0")
+        self.assertEqual(nrem.__version__, "0.1.1")
         repo_root = Path(__file__).resolve().parent.parent
         pyproject_path = repo_root / "pyproject.toml"
         self.assertTrue(pyproject_path.is_file())
         data = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
         self.assertEqual(data["build-system"]["build-backend"], "setuptools.build_meta")
         self.assertEqual(data["project"]["name"], "nrem")
-        self.assertEqual(data["project"]["version"], "0.1.0")
+        self.assertEqual(data["project"]["version"], "0.1.1")
         self.assertEqual(data["project"]["requires-python"], ">=3.11")
         self.assertEqual(data["project"]["license"], "Apache-2.0")
         self.assertEqual(data["project"]["license-files"], ["LICENSE", "NOTICE"])
