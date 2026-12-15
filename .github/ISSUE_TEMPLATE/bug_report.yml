@@ -1,0 +1,58 @@
+name: Bug Report
+description: Report a reproducible bug in nrem CLI, Antigravity hooks, or the Hermes provider.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please make sure you redact any personal paths, tokens, or private corpus contents before submitting.
+        For security vulnerabilities or secret-scanner bypasses, use **GitHub Private Vulnerability Reporting** (`Security -> Advisories`) instead of a public issue.
+
+  - type: dropdown
+    id: harness
+    attributes:
+      label: Harness / Component
+      options:
+        - Core CLI / Storage / Index
+        - Antigravity Plugin (hooks / NREM.md)
+        - Hermes Plugin (MemoryProvider / config_schema)
+        - Dream Consolidation Runner
+        - Packaging / Installer
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions (nrem, Python, OS, Harness)
+      placeholder: "nrem 0.1.0, Python 3.12, Ubuntu 24.04, Antigravity 1.5.29 / Hermes 1.0.2"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Minimal commands or test fixture snippet that reproduces the issue.
+      placeholder: |
+        1. Run `nrem ...`
+        2. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized `nrem doctor --json` / error output
+      description: Optional output (redact personal paths or filenames before pasting).
+      render: json

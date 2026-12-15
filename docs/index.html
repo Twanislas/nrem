@@ -1,0 +1,2465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nrem — Slow-Wave Markdown + SQLite Memory Engine for AI Agents</title>
+  <meta name="description" content="Harness-agnostic Markdown + SQLite hybrid memory engine for AI agents. Sub-10 ms descriptions-only ambient recall by day, scheduled slow-wave consolidation and 38-rule Zero-Secrets gating by night.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#080C17">
+  <meta property="og:title" content="nrem — Slow-Wave Memory Engine for AI Agents">
+  <meta property="og:description" content="Plain Markdown + disposable local SQLite FTS5/TF-IDF memory with sub-10 ms ambient recall, 0 runtime dependencies, and 38-rule Zero-Secrets gating.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://twanislas.github.io/nrem/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='28' y1='20' x2='228' y2='236' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%2310172B'/%3E%3Cstop offset='100%25' stop-color='%23080C17'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x1='37' y1='130' x2='218' y2='92' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%2322D3EE'/%3E%3Cstop offset='48%25' stop-color='%2338BDF8'/%3E%3Cstop offset='100%25' stop-color='%23818CF8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='20' y='20' width='216' height='216' rx='50' fill='url(%23b)'/%3E%3Cpath d='M46 148C53 148 57 82 67 82C77 82 82 178 92 178C103 178 108 92 126 92L209 92' stroke='url(%23w)' stroke-width='18' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='134' y='125' width='26' height='18' rx='9' fill='%23FBBF24'/%3E%3Crect x='172' y='125' width='46' height='18' rx='9' fill='%23857BE2'/%3E%3Crect x='134' y='167' width='26' height='18' rx='9' fill='%2351589E'/%3E%3Crect x='172' y='167' width='46' height='18' rx='9' fill='%2351589E'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg-void: #080C17;
+      --bg-surface: #0D1426;
+      --bg-elevated: #121B33;
+      --bg-code: #090E1C;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(129, 140, 248, 0.34);
+      --border-amber: rgba(251, 191, 36, 0.36);
+      --border-rose: rgba(251, 113, 133, 0.34);
+      --border-emerald: rgba(52, 211, 153, 0.34);
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #B4C2D6;
+      --text-muted: #8C9CB5;
+
+      --cyan: #22D3EE;
+      --sky: #38BDF8;
+      --indigo: #818CF8;
+      --amber: #FBBF24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --emerald: #34D399;
+      --emerald-bg: rgba(52, 211, 153, 0.12);
+      --rose: #FB7185;
+      --rose-bg: rgba(251, 113, 133, 0.12);
+      --cyan-bg: rgba(34, 211, 238, 0.11);
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --container-max: 1120px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(ellipse 80% 480px at 50% -120px, rgba(56, 189, 248, 0.10), rgba(16, 23, 43, 0.28) 52%, transparent 100%);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--sky);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    code, pre, .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      z-index: 200;
+      padding: 0.65rem 1rem;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--cyan);
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .skip-link:focus {
+      left: 1rem;
+      top: 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Header / Nav */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(8, 12, 23, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 64px;
+      padding-block: 0.5rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: var(--text-primary);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 1.08rem;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brand-version {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 0.14rem 0.45rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-surface);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 140ms ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.05rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.25;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22D3EE 0%, #38BDF8 52%, #818CF8 100%);
+      color: #06101F;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: #1A2544;
+      border-color: var(--sky);
+    }
+
+    .btn-ghost {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border);
+      padding: 0.45rem 0.85rem;
+      font-size: 0.85rem;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 4.5rem 0 3.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-logo {
+      flex-shrink: 0;
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+
+    .hero-eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      display: inline-block;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4.3vw, 3.15rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 750;
+      color: var(--text-primary);
+    }
+
+    .hero-gradient-text {
+      background: linear-gradient(95deg, #22D3EE 0%, #38BDF8 48%, #818CF8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-lead {
+      max-width: 74ch;
+      margin: 1.25rem 0 1.75rem;
+      font-size: 1.08rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .hero-lead strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1.9rem;
+    }
+
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.34rem 0.72rem;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-pill .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-cyan { background: var(--cyan); }
+    .dot-sky { background: var(--sky); }
+    .dot-amber { background: var(--amber); }
+    .dot-emerald { background: var(--emerald); }
+    .dot-indigo { background: var(--indigo); }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .eval-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .eval-cell {
+      background: var(--bg-surface);
+      padding: 0.95rem 1.15rem;
+    }
+
+    .eval-value {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eval-value.amber { color: var(--amber); }
+    .eval-value.cyan { color: var(--cyan); }
+    .eval-value.emerald { color: var(--emerald); }
+
+    .eval-label {
+      display: block;
+      margin-top: 0.2rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Sections */
+    .section {
+      padding: 4rem 0;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 80px;
+    }
+
+    .section-header {
+      margin-bottom: 2rem;
+      max-width: 72ch;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin: 0 0 0.45rem;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-title code {
+      font-size: 0.88em;
+      color: var(--amber);
+      background: var(--amber-bg);
+      padding: 0.1rem 0.4rem;
+      border-radius: 5px;
+      border: 1px solid var(--border-amber);
+    }
+
+    .section-subtitle {
+      margin: 0.7rem 0 0;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+    }
+
+    /* Hypnogram Card */
+    .hypno-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.35rem 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .hypno-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .hypno-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .hypno-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .hypno-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .hypno-svg {
+      display: block;
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+    }
+
+    .hypno-stage-node {
+      transition: opacity 180ms ease, stroke 180ms ease;
+    }
+
+    .hypno-stage-node.is-active rect {
+      stroke: #FBBF24;
+      stroke-width: 1.75;
+    }
+
+    /* Interactive Tabs (shared pattern for Recall Scenarios + Harness Setup) */
+    .tablist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.62rem 0.95rem;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+      text-align: left;
+    }
+
+    .tab-btn:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--cyan);
+      box-shadow: inset 0 -2px 0 0 var(--cyan);
+    }
+
+    .tab-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.12);
+      padding: 0.08rem 0.36rem;
+      border-radius: 4px;
+    }
+
+    .tab-btn[aria-selected="true"] .tab-num {
+      color: var(--bg-void);
+      background: var(--cyan);
+      font-weight: 700;
+    }
+
+    /* Simulator Panel */
+    .sim-shell {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .sim-prompt-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+      padding: 1rem 1.35rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sim-prompt-main {
+      min-width: 0;
+      flex: 1 1 320px;
+    }
+
+    .sim-prompt-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .sim-prompt-text {
+      font-family: var(--font-mono);
+      font-size: 0.96rem;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .sim-delta-badge {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--amber);
+      background: var(--amber-bg);
+      border: 1px solid var(--border-amber);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Delta Comparison Bars */
+    .delta-bars {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+      padding: 1.15rem 1.35rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 14, 28, 0.55);
+    }
+
+    .meter-group-title {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.65rem;
+    }
+
+    .meter-row {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) 86px;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .meter-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .meter-name {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .meter-track {
+      height: 8px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      min-width: 0;
+    }
+
+    .meter-fill-nrem {
+      background: linear-gradient(90deg, #22D3EE 0%, #FBBF24 100%);
+    }
+
+    .meter-fill-rag {
+      background: linear-gradient(90deg, #F43F5E 0%, #FB7185 100%);
+    }
+
+    .meter-val {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .meter-val-nrem { color: var(--cyan); font-weight: 600; }
+    .meter-val-rag { color: var(--rose); font-weight: 600; }
+
+    /* Side-by-side comparison cards */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border);
+    }
+
+    .compare-pane {
+      background: var(--bg-surface);
+      padding: 1.25rem 1.35rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      min-width: 0;
+    }
+
+    .compare-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .compare-engine {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status-chip {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .chip-amber {
+      color: var(--amber);
+      background: var(--amber-bg);
+      border-color: var(--border-amber);
+    }
+
+    .chip-emerald {
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border-color: var(--border-emerald);
+    }
+
+    .chip-rose {
+      color: var(--rose);
+      background: var(--rose-bg);
+      border-color: var(--border-rose);
+    }
+
+    .kpi-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .kpi-tag {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.52rem;
+      border-radius: 5px;
+    }
+
+    .payload-box {
+      margin: 0;
+      padding: 0.95rem 1.05rem;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: #D9E4F5;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 560px;
+      overflow-y: auto;
+    }
+
+    .payload-box.is-nrem {
+      border-left: 3px solid var(--cyan);
+    }
+
+    .payload-box.is-nrem-amber {
+      border-left: 3px solid var(--amber);
+    }
+
+    .payload-box.is-rag {
+      border-left: 3px solid var(--rose);
+    }
+
+    .compare-note {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .compare-note code {
+      font-size: 0.82rem;
+      color: var(--text-primary);
+      background: rgba(148, 163, 184, 0.12);
+      padding: 0.08rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    /* 3-Tier XDG Architecture */
+    .arch-diagram-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .arch-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .arch-svg {
+      display: block;
+      width: 100%;
+      min-width: 700px;
+      height: auto;
+    }
+
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .tier-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .tier-perm {
+      color: var(--text-muted);
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.42rem;
+      border-radius: 4px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .tier-card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .tier-path {
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+      color: var(--amber);
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      padding: 0.42rem 0.65rem;
+      border-radius: var(--radius-sm);
+      word-break: break-all;
+    }
+
+    .tier-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .tier-contract {
+      margin-top: auto;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Core Guarantees Grid */
+    .guarantees-heading {
+      margin: 0 0 1rem;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+    }
+
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .principle-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.2rem;
+    }
+
+    .principle-card h4 {
+      margin: 0 0 0.45rem;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 0.45rem;
+    }
+
+    .principle-card p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .principle-card code {
+      font-size: 0.8rem;
+      color: var(--sky);
+      background: rgba(56, 189, 248, 0.10);
+      padding: 0.06rem 0.32rem;
+      border-radius: 4px;
+    }
+
+    /* Quickstart Setup Tabs */
+    .setup-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem;
+    }
+
+    .setup-panel[hidden] {
+      display: none;
+    }
+
+    .setup-intro {
+      margin: 0 0 1.2rem;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .setup-intro code {
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      background: rgba(148, 163, 184, 0.14);
+      padding: 0.08rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    .code-step {
+      margin-bottom: 1.1rem;
+    }
+
+    .code-step:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .code-block {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .code-block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.55rem 0.9rem;
+      background: rgba(18, 27, 51, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-step-label {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .copy-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .copy-btn.is-copied {
+      color: var(--emerald);
+      border-color: var(--border-emerald);
+      background: var(--emerald-bg);
+    }
+
+    .code-block pre {
+      margin: 0;
+      padding: 0.95rem 1.05rem;
+      font-size: 0.83rem;
+      line-height: 1.6;
+      color: #E2ECFA;
+      overflow-x: auto;
+    }
+
+    .setup-callout {
+      margin-top: 1.15rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      background: rgba(34, 211, 238, 0.07);
+      border: 1px solid rgba(34, 211, 238, 0.24);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .setup-callout.is-warn {
+      background: rgba(251, 191, 36, 0.08);
+      border-color: var(--border-amber);
+    }
+
+    .setup-callout strong {
+      color: var(--text-primary);
+    }
+
+    .setup-callout code {
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      background: rgba(8, 12, 23, 0.55);
+      padding: 0.08rem 0.34rem;
+      border-radius: 4px;
+    }
+
+    /* Footer */
+    .site-footer {
+      padding: 2.5rem 0 3.25rem;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem 2rem;
+    }
+
+    .footer-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .footer-brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem 1.25rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .footer-links a {
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .footer-links a:hover {
+      color: var(--cyan);
+    }
+
+    .footer-disclaimer {
+      margin-top: 1.5rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+
+    .footer-disclaimer p {
+      margin: 0;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Responsive: 1024px & tablet */
+    @media (max-width: 1024px) {
+      .tier-grid,
+      .principles-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .eval-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Responsive: mobile (<= 760px / 375px) */
+    @media (max-width: 760px) {
+      .container {
+        padding: 0 1rem;
+      }
+
+      .nav-inner {
+        flex-wrap: wrap;
+        gap: 0.55rem 0.75rem;
+        padding-block: 0.55rem;
+        min-height: 0;
+      }
+
+      .nav-inner > .btn {
+        padding: 0.42rem 0.78rem;
+        font-size: 0.84rem;
+      }
+
+      .nav-inner nav {
+        order: 3;
+        width: 100%;
+      }
+
+      .nav-links {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding-top: 0.45rem;
+        border-top: 1px solid var(--border);
+      }
+
+      .nav-links a {
+        font-size: 0.84rem;
+      }
+
+      .hero {
+        padding: 2.75rem 0 2.5rem;
+      }
+
+      .hero-top {
+        align-items: flex-start;
+        gap: 0.9rem;
+      }
+
+      .hero-logo {
+        width: 56px;
+        height: 56px;
+      }
+
+      .hero-lead {
+        font-size: 0.98rem;
+      }
+
+      .section {
+        padding: 2.75rem 0;
+        scroll-margin-top: 108px;
+      }
+
+      .delta-bars,
+      .compare-grid,
+      .tier-grid,
+      .principles-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .meter-row {
+        grid-template-columns: 82px minmax(0, 1fr) 76px;
+        gap: 0.5rem;
+      }
+
+      .sim-prompt-bar,
+      .delta-bars,
+      .compare-pane,
+      .setup-panel,
+      .hypno-card,
+      .arch-diagram-card {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+
+      .tab-btn {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .hero-actions .btn {
+        width: 100%;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *, *::before, *::after {
+        transition-duration: 0.001ms !important;
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+      }
+
+      .btn-primary:hover {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="nrem home">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="nav-bgGrad" x1="28" y1="20" x2="228" y2="236" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#10172B"/>
+              <stop offset="100%" stop-color="#080C17"/>
+            </linearGradient>
+            <linearGradient id="nav-rimGrad" x1="20" y1="20" x2="236" y2="236" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#818CF8" stop-opacity="0.55"/>
+              <stop offset="50%" stop-color="#6366F1" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.22"/>
+            </linearGradient>
+            <linearGradient id="nav-waveGrad" x1="37" y1="130" x2="218" y2="92" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#22D3EE"/>
+              <stop offset="48%" stop-color="#38BDF8"/>
+              <stop offset="76%" stop-color="#6988F8"/>
+              <stop offset="100%" stop-color="#818CF8"/>
+            </linearGradient>
+            <linearGradient id="nav-amberPillGrad" x1="134" y1="125" x2="160" y2="143" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FCD34D"/>
+              <stop offset="55%" stop-color="#FBBF24"/>
+              <stop offset="100%" stop-color="#F59E0B"/>
+            </linearGradient>
+            <linearGradient id="nav-recalledBarGrad" x1="172" y1="134" x2="218" y2="134" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#BA9358"/>
+              <stop offset="36%" stop-color="#857BE2"/>
+              <stop offset="100%" stop-color="#757FF0"/>
+            </linearGradient>
+          </defs>
+          <rect x="20" y="20" width="216" height="216" rx="50" fill="url(#nav-bgGrad)"/>
+          <rect x="21.25" y="21.25" width="213.5" height="213.5" rx="48.75" stroke="url(#nav-rimGrad)" stroke-width="2.5"/>
+          <path d="M 46 148 C 53 148, 57 82, 67 82 C 77 82, 82 178, 92 178 C 103 178, 108 92, 126 92 L 209 92" stroke="url(#nav-waveGrad)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity="0.14"/>
+          <rect x="127" y="118" width="40" height="32" rx="16" fill="#FBBF24" opacity="0.16"/>
+          <path d="M 46 148 C 53 148, 57 82, 67 82 C 77 82, 82 178, 92 178 C 103 178, 108 92, 126 92 L 209 92" stroke="url(#nav-waveGrad)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="134" y="125" width="26" height="18" rx="9" fill="url(#nav-amberPillGrad)"/>
+          <rect x="172" y="125" width="46" height="18" rx="9" fill="url(#nav-recalledBarGrad)"/>
+          <rect x="134" y="167" width="26" height="18" rx="9" fill="#51589E"/>
+          <rect x="172" y="167" width="46" height="18" rx="9" fill="#51589E"/>
+        </svg>
+        <span>nrem</span>
+        <span class="brand-version">v0.1.0</span>
+      </a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="#simulator">Recall Demo</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#quickstart">Quickstart</a></li>
+        </ul>
+      </nav>
+
+      <a class="btn btn-ghost" href="https://github.com/Twanislas/nrem" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section id="top" class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <svg class="hero-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="72" height="72" fill="none" role="img" aria-label="nrem logo">
+            <defs>
+              <linearGradient id="hero-bgGrad" x1="28" y1="20" x2="228" y2="236" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#10172B"/>
+                <stop offset="100%" stop-color="#080C17"/>
+              </linearGradient>
+              <linearGradient id="hero-rimGrad" x1="20" y1="20" x2="236" y2="236" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#818CF8" stop-opacity="0.55"/>
+                <stop offset="50%" stop-color="#6366F1" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.22"/>
+              </linearGradient>
+              <linearGradient id="hero-waveGrad" x1="37" y1="130" x2="218" y2="92" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#22D3EE"/>
+                <stop offset="48%" stop-color="#38BDF8"/>
+                <stop offset="76%" stop-color="#6988F8"/>
+                <stop offset="100%" stop-color="#818CF8"/>
+              </linearGradient>
+              <linearGradient id="hero-amberPillGrad" x1="134" y1="125" x2="160" y2="143" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FCD34D"/>
+                <stop offset="55%" stop-color="#FBBF24"/>
+                <stop offset="100%" stop-color="#F59E0B"/>
+              </linearGradient>
+              <linearGradient id="hero-recalledBarGrad" x1="172" y1="134" x2="218" y2="134" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#BA9358"/>
+                <stop offset="36%" stop-color="#857BE2"/>
+                <stop offset="100%" stop-color="#757FF0"/>
+              </linearGradient>
+            </defs>
+            <rect x="20" y="20" width="216" height="216" rx="50" fill="url(#hero-bgGrad)"/>
+            <rect x="21.25" y="21.25" width="213.5" height="213.5" rx="48.75" stroke="url(#hero-rimGrad)" stroke-width="2.5"/>
+            <path d="M 46 148 C 53 148, 57 82, 67 82 C 77 82, 82 178, 92 178 C 103 178, 108 92, 126 92 L 209 92" stroke="url(#hero-waveGrad)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity="0.14"/>
+            <rect x="127" y="118" width="40" height="32" rx="16" fill="#FBBF24" opacity="0.16"/>
+            <path d="M 46 148 C 53 148, 57 82, 67 82 C 77 82, 82 178, 92 178 C 103 178, 108 92, 126 92 L 209 92" stroke="url(#hero-waveGrad)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="134" y="125" width="26" height="18" rx="9" fill="url(#hero-amberPillGrad)"/>
+            <rect x="172" y="125" width="46" height="18" rx="9" fill="url(#hero-recalledBarGrad)"/>
+            <rect x="134" y="167" width="26" height="18" rx="9" fill="#51589E"/>
+            <rect x="172" y="167" width="46" height="18" rx="9" fill="#51589E"/>
+          </svg>
+          <div>
+            <div class="hero-eyebrow">
+              <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+              <span>Non-REM Slow-Wave Sleep Memory Engine</span>
+            </div>
+            <h1>Slow-wave memory for <span class="hero-gradient-text">AI agents</span>.</h1>
+          </div>
+        </div>
+
+        <p class="hero-lead">
+          Named after biological <strong>Non-REM slow-wave sleep</strong>, <code>nrem</code> pairs
+          <strong>sub-10 ms descriptions-only ambient recall</strong> over plain Markdown and a disposable
+          local SQLite FTS5 + TF-IDF index by day with <strong>scheduled nightly consolidation</strong>,
+          <strong>38-rule Zero-Secrets gating</strong>, and <strong>Git snapshots</strong> by night.
+          Built for <strong>Antigravity</strong> and <strong>Hermes</strong> with zero background daemons and zero extra LLM calls.
+        </p>
+
+        <div class="pill-row" aria-label="Core specifications">
+          <span class="metric-pill"><span class="pill-dot dot-cyan" aria-hidden="true"></span>Python &gt;= 3.11</span>
+          <span class="metric-pill"><span class="pill-dot dot-emerald" aria-hidden="true"></span>0 Runtime Deps</span>
+          <span class="metric-pill"><span class="pill-dot dot-amber" aria-hidden="true"></span>&lt; 10 ms Recall</span>
+          <span class="metric-pill"><span class="pill-dot dot-sky" aria-hidden="true"></span>38-Rule Zero-Secrets</span>
+          <span class="metric-pill"><span class="pill-dot dot-indigo" aria-hidden="true"></span>Apache-2.0</span>
+        </div>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#simulator">Try the Recall Simulator</a>
+          <a class="btn btn-secondary" href="https://github.com/Twanislas/nrem" target="_blank" rel="noopener noreferrer">
+            View on GitHub
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="eval-strip" aria-label="nrem eval benchmark highlights">
+          <div class="eval-cell">
+            <span class="eval-value emerald">15 / 15 (100%)</span>
+            <span class="eval-label">Hit@1 Precision (<code>nrem eval</code>)</span>
+          </div>
+          <div class="eval-cell">
+            <span class="eval-value cyan">1.000 MRR</span>
+            <span class="eval-label">Hybrid FTS5 BM25 + TF-IDF RRF</span>
+          </div>
+          <div class="eval-cell">
+            <span class="eval-value amber">6 / 6 (100%)</span>
+            <span class="eval-label">Off-topic queries kept silent</span>
+          </div>
+          <div class="eval-cell">
+            <span class="eval-value">3.09 ms</span>
+            <span class="eval-label">Mean local query latency (0 ML wheels)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Hypnogram & Recall Inspector -->
+    <section id="simulator" class="section" aria-labelledby="simulator-title">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">Interactive Hypnogram &amp; Recall Inspector</p>
+          <h2 id="simulator-title" class="section-title">See what <code>PreInvocation</code> injects vs. what noisy vector DBs dump</h2>
+          <p class="section-subtitle">
+            Active sessions stay lean with one-line YAML descriptions and strict relevance gating; heavy curation waits for the nightly <code>nrem dream</code> slow-wave pass.
+          </p>
+        </div>
+
+        <!-- SVG Slow-Wave Hypnogram -->
+        <div class="hypno-card">
+          <div class="hypno-head">
+            <div class="hypno-title">
+              <span>Two-Stage Cognitive Lifecycle</span>
+            </div>
+            <div class="hypno-legend" aria-label="Hypnogram legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:#22D3EE"></span>Wake Signal</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#FBBF24"></span>Ambient Recall / Gate</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#818CF8"></span>Slow-Wave Dream</span>
+            </div>
+          </div>
+
+          <div class="hypno-svg-wrap">
+            <svg class="hypno-svg" viewBox="0 0 980 226" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slow-wave hypnogram showing Wake (Inline Synthesis and Descriptions-Only Recall) transitioning into Slow-Wave Sleep (nrem dream: Lease Lock, Merge and Split under 150 lines, 38-Rule Zero-Secrets, Git Snapshot)">
+              <defs>
+                <linearGradient id="hypno-waveGrad" x1="32" y1="80" x2="948" y2="160" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#22D3EE"/>
+                  <stop offset="44%" stop-color="#38BDF8"/>
+                  <stop offset="68%" stop-color="#6988F8"/>
+                  <stop offset="100%" stop-color="#818CF8"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Phase background split -->
+              <rect x="8" y="8" width="446" height="210" rx="10" fill="#0A1020" stroke="rgba(148,163,184,0.14)"/>
+              <rect x="466" y="8" width="506" height="210" rx="10" fill="#0B1124" stroke="rgba(129,140,248,0.22)"/>
+
+              <!-- Phase Headers -->
+              <text x="26" y="31" fill="#22D3EE" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="0.06em">PHASE 1 · WAKE (INTERACTIVE SESSION)</text>
+              <text x="484" y="31" fill="#818CF8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="0.06em">PHASE 2 · SLOW-WAVE SLEEP (nrem dream · 04:00 TIMER)</text>
+
+              <!-- Subtle horizontal reference gridlines -->
+              <line x1="24" y1="68" x2="438" y2="68" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 4"/>
+              <line x1="24" y1="112" x2="438" y2="112" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 4"/>
+              <line x1="482" y1="112" x2="956" y2="112" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 4"/>
+              <line x1="482" y1="158" x2="956" y2="158" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 4"/>
+
+              <!-- Continuous waveform: fast wake ripples transitioning into deep slow-wave delta oscillation -->
+              <path d="M 28 84
+                       C 42 66, 54 66, 68 84
+                       C 82 102, 94 102, 108 82
+                       C 122 62, 136 62, 150 84
+                       C 164 102, 178 102, 194 82
+                       C 210 62, 224 62, 240 84
+                       C 256 102, 272 102, 288 84
+                       C 304 66, 320 66, 336 86
+                       C 354 106, 372 106, 392 88
+                       C 416 68, 434 78, 456 106
+                       C 482 142, 518 166, 560 166
+                       C 606 166, 634 114, 684 114
+                       C 734 114, 764 168, 814 168
+                       C 864 168, 896 122, 952 122"
+                    stroke="url(#hypno-waveGrad)" stroke-width="3" stroke-linecap="round"/>
+
+              <!-- Wake nodes -->
+              <g id="hypno-node-recall" class="hypno-stage-node is-active">
+                <rect x="22" y="132" width="208" height="72" rx="8" fill="#101930" stroke="rgba(251,191,36,0.45)"/>
+                <circle cx="38" cy="150" r="4.5" fill="#FBBF24"/>
+                <text x="50" y="154" fill="#F1F5F9" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700">Descriptions-Only Recall</text>
+                <text x="34" y="173" fill="#B4C2D6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">BM25 + TF-IDF · &lt; 10 ms</text>
+                <text x="34" y="191" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">EN+FR dedup · 0 LLM calls</text>
+              </g>
+
+              <g id="hypno-node-write" class="hypno-stage-node">
+                <rect x="240" y="132" width="202" height="72" rx="8" fill="#101930" stroke="rgba(56,189,248,0.32)"/>
+                <circle cx="256" cy="150" r="4.5" fill="#22D3EE"/>
+                <text x="268" y="154" fill="#F1F5F9" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700">Inline Synthesis + Gate</text>
+                <text x="252" y="173" fill="#B4C2D6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">PreToolUse · 38 secret rules</text>
+                <text x="252" y="191" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Stop nudge · &lt;= 150 lines</text>
+              </g>
+
+              <!-- Slow-wave pipeline nodes -->
+              <g id="hypno-node-dream" class="hypno-stage-node">
+                <rect x="482" y="48" width="106" height="54" rx="7" fill="#101930" stroke="rgba(129,140,248,0.32)"/>
+                <text x="493" y="69" fill="#F1F5F9" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700">1. Lease Lock</text>
+                <text x="493" y="88" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">.dream.lock</text>
+
+                <path d="M 590 75 L 600 75" stroke="#818CF8" stroke-width="1.6" stroke-linecap="round"/>
+
+                <rect x="602" y="48" width="114" height="54" rx="7" fill="#101930" stroke="rgba(129,140,248,0.32)"/>
+                <text x="613" y="69" fill="#F1F5F9" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700">2. Merge/Split</text>
+                <text x="613" y="88" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">&lt; 150 lines</text>
+
+                <path d="M 718 75 L 728 75" stroke="#818CF8" stroke-width="1.6" stroke-linecap="round"/>
+
+                <rect x="730" y="48" width="122" height="54" rx="7" fill="#101930" stroke="rgba(251,191,36,0.34)"/>
+                <text x="741" y="69" fill="#FBBF24" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700">3. Zero-Secrets</text>
+                <text x="741" y="88" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">38-rule scan</text>
+
+                <path d="M 854 75 L 864 75" stroke="#818CF8" stroke-width="1.6" stroke-linecap="round"/>
+
+                <rect x="866" y="48" width="90" height="54" rx="7" fill="#101930" stroke="rgba(52,211,153,0.36)"/>
+                <text x="876" y="69" fill="#34D399" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700">4. Git Snap</text>
+                <text x="876" y="88" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">audit diff</text>
+              </g>
+
+              <!-- Wave caption -->
+              <text x="723" y="198" text-anchor="middle" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">48h neighborhood grooming · cross-UID safe.directory · abort on secret hit</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Scenario Tablist -->
+        <div class="tablist" role="tablist" aria-label="Recall simulator scenarios" data-tablist="simulator">
+          <button type="button" class="tab-btn" role="tab" id="sim-tab-targeted" aria-selected="true" aria-controls="sim-panel" data-scenario="targeted">
+            <span class="tab-num">01</span>
+            <span>Targeted Technical Query</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="sim-tab-bilingual" aria-selected="false" aria-controls="sim-panel" tabindex="-1" data-scenario="bilingual">
+            <span class="tab-num">02</span>
+            <span>Bilingual Follow-Up (EN+FR)</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="sim-tab-offtopic" aria-selected="false" aria-controls="sim-panel" tabindex="-1" data-scenario="offtopic">
+            <span class="tab-num">03</span>
+            <span>Off-Topic Question</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="sim-tab-secret" aria-selected="false" aria-controls="sim-panel" tabindex="-1" data-scenario="secret">
+            <span class="tab-num">04</span>
+            <span>Accidental Secret Write</span>
+          </button>
+        </div>
+
+        <!-- Live Simulator Output Panel -->
+        <div id="sim-panel" class="sim-shell" role="tabpanel" aria-labelledby="sim-tab-targeted" aria-live="polite">
+          <div class="sim-prompt-bar">
+            <div class="sim-prompt-main">
+              <div id="sim-context" class="sim-prompt-label">Turn 1 · Primary session · Corpus: 15 notes</div>
+              <div id="sim-prompt" class="sim-prompt-text">&ldquo;Why are prepared statements failing behind PgBouncer?&rdquo;</div>
+            </div>
+            <div id="sim-delta" class="sim-delta-badge">97% fewer tokens · 57&times; faster</div>
+          </div>
+
+          <!-- Animated Delta Bars -->
+          <div class="delta-bars">
+            <div>
+              <div id="meter-a-title" class="meter-group-title">Context Overhead (Injected Tokens)</div>
+              <div class="meter-row">
+                <span class="meter-name">nrem</span>
+                <div class="meter-track"><div id="bar-nrem-a" class="meter-fill meter-fill-nrem" style="width: 3%"></div></div>
+                <span id="val-nrem-a" class="meter-val meter-val-nrem">~62 tok</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-name">Vector RAG</span>
+                <div class="meter-track"><div id="bar-rag-a" class="meter-fill meter-fill-rag" style="width: 100%"></div></div>
+                <span id="val-rag-a" class="meter-val meter-val-rag">~2,100 tok</span>
+              </div>
+            </div>
+
+            <div>
+              <div id="meter-b-title" class="meter-group-title">Hook / Retrieval Latency (ms)</div>
+              <div class="meter-row">
+                <span class="meter-name">nrem</span>
+                <div class="meter-track"><div id="bar-nrem-b" class="meter-fill meter-fill-nrem" style="width: 2%"></div></div>
+                <span id="val-nrem-b" class="meter-val meter-val-nrem">3.2 ms</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-name">Vector RAG</span>
+                <div class="meter-track"><div id="bar-rag-b" class="meter-fill meter-fill-rag" style="width: 100%"></div></div>
+                <span id="val-rag-b" class="meter-val meter-val-rag">184.0 ms</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Side-by-side Wire Output Cards -->
+          <div class="compare-grid">
+            <article class="compare-pane">
+              <div class="compare-head">
+                <span id="nrem-heading" class="compare-engine">nrem (PreInvocation)</span>
+                <span id="nrem-chip" class="status-chip chip-amber">&#x1F9E0; nrem &mdash; recalled 1 memory</span>
+              </div>
+              <div id="nrem-kpis" class="kpi-row">
+                <span class="kpi-tag">~62 tokens</span>
+                <span class="kpi-tag">3.2 ms</span>
+                <span class="kpi-tag">1 description</span>
+                <span class="kpi-tag">0 LLM calls</span>
+              </div>
+              <pre id="nrem-payload" class="payload-box is-nrem-amber">{
+  "injectSteps": [{
+    "systemMessage": {
+      "metadata": { "user_markdown": "🧠 nrem — recalled 1 memory" },
+      "systemMessage": "&lt;memory&gt;...&lt;/memory&gt;"
+    }
+  }]
+}
+
+// Injected &lt;memory&gt; body (~62 tokens):
+&lt;memory&gt;
+nrem recall hint (see NREM.md, section 3). Paths and descriptions
+of potentially relevant memories; read a file before relying on it.
+
+=== MEMORIES ===
+path: "~/.local/share/nrem/memory/topics/postgres-pgbouncer.md"
+updated: "2026-11-14"  relevance: "0.99"
+PostgreSQL PgBouncer transaction pooling pitfalls with prepared
+statements, session GUCs, and advisory locks.
+&lt;/memory&gt;</pre>
+              <p id="nrem-note" class="compare-note">
+                Injects only <code>path</code>, <code>updated</code>, <code>relevance</code>, and the single-line YAML <code>description</code>. The agent runs <code>nrem read</code> / <code>memory_read</code> on demand when full runbook details are needed.
+              </p>
+            </article>
+
+            <article class="compare-pane">
+              <div class="compare-head">
+                <span id="rag-heading" class="compare-engine">Naive Vector RAG (Top-K Dump)</span>
+                <span id="rag-chip" class="status-chip chip-rose">4 raw chunks dumped</span>
+              </div>
+              <div id="rag-kpis" class="kpi-row">
+                <span class="kpi-tag">~2,100 tokens</span>
+                <span class="kpi-tag">184.0 ms</span>
+                <span class="kpi-tag">4 raw chunks</span>
+                <span class="kpi-tag">1 embed API call</span>
+              </div>
+              <pre id="rag-payload" class="payload-box is-rag">[chunk 1/4 · score 0.78 · postgres-pgbouncer.md (lines 1-64)]
+Full raw markdown body pasted verbatim into system prompt...
+[chunk 2/4 · score 0.74 · postgres-pgbouncer.md (lines 48-112)]
+Overlapping 16-line window repeating identical paragraphs...
+[chunk 3/4 · score 0.69 · postgres-autovacuum.md (lines 12-78)]
+Tangential bloat-tuning checklist unrelated to PgBouncer...
+[chunk 4/4 · score 0.64 · chat-transcript-2026-09.txt]
+Noisy raw debugging dead-end from an old psycopg2 timeout...</pre>
+              <p id="rag-note" class="compare-note">
+                Forces four overlapping raw chunks into every turn, burning ~2,100 context tokens, busting upstream prompt caches, and paying network + embedding latency on every prompt.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Tier XDG Architecture & Design Principles -->
+    <section id="architecture" class="section" aria-labelledby="arch-title">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">3-Tier XDG Architecture</p>
+          <h2 id="arch-title" class="section-title">Decoupled config, disposable local SQLite, portable plain Markdown</h2>
+          <p class="section-subtitle">
+            SQLite WAL never touches a network filesystem. Your actual knowledge lives in plain UTF-8 Markdown you can <code>grep</code>, edit in <code>$EDITOR</code>, share across hosts, and audit with <code>git diff</code>.
+          </p>
+        </div>
+
+        <!-- Architecture Flow SVG -->
+        <div class="arch-diagram-card">
+          <div class="arch-svg-wrap">
+            <svg class="arch-svg" viewBox="0 0 960 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3-Tier XDG architecture diagram connecting Host A (Antigravity and Hermes with local Config and Local SQLite State) and Host B to the shared or local Tier 3 Markdown Corpus">
+              <!-- Host A Box -->
+              <rect x="10" y="12" width="322" height="196" rx="10" fill="#0A1020" stroke="rgba(56,189,248,0.28)"/>
+              <text x="26" y="34" fill="#38BDF8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">HOST A · WORKSTATION / AGENT VM</text>
+
+              <rect x="26" y="48" width="138" height="34" rx="6" fill="#121B33" stroke="rgba(148,163,184,0.22)"/>
+              <text x="95" y="69" text-anchor="middle" fill="#F1F5F9" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600">Antigravity (hooks)</text>
+
+              <rect x="176" y="48" width="140" height="34" rx="6" fill="#121B33" stroke="rgba(148,163,184,0.22)"/>
+              <text x="246" y="69" text-anchor="middle" fill="#F1F5F9" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600">Hermes (provider)</text>
+
+              <rect x="26" y="96" width="290" height="42" rx="6" fill="#0E1528" stroke="rgba(129,140,248,0.34)"/>
+              <text x="38" y="113" fill="#818CF8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">TIER 1 · CONFIG (0600)</text>
+              <text x="38" y="129" fill="#B4C2D6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2">~/.config/nrem/config.json</text>
+
+              <rect x="26" y="150" width="290" height="44" rx="6" fill="#0E1528" stroke="rgba(34,211,238,0.38)"/>
+              <text x="38" y="167" fill="#22D3EE" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700">TIER 2 · LOCAL STATE (0700 · POSIX ONLY)</text>
+              <text x="38" y="184" fill="#B4C2D6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8">~/.local/state/nrem/index.sqlite + hooks.log</text>
+
+              <!-- Arrows Host A <-> Corpus -->
+              <line x1="332" y1="110" x2="380" y2="110" stroke="#FBBF24" stroke-width="2"/>
+              <polygon points="380,110 372,105 372,115" fill="#FBBF24"/>
+              <line x1="332" y1="172" x2="380" y2="172" stroke="#22D3EE" stroke-width="1.6" stroke-dasharray="4 4"/>
+              <text x="338" y="162" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">mtime</text>
+
+              <!-- Tier 3 Corpus Box -->
+              <rect x="384" y="24" width="252" height="172" rx="10" fill="#0F172A" stroke="rgba(251,191,36,0.44)" stroke-width="1.5"/>
+              <text x="400" y="47" fill="#FBBF24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">TIER 3 · PORTABLE CORPUS</text>
+              <text x="400" y="65" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8">&lt;memory_dir&gt; (local / NFS / SSHFS)</text>
+
+              <rect x="400" y="78" width="220" height="30" rx="5" fill="#0A1020" stroke="rgba(148,163,184,0.2)"/>
+              <text x="412" y="97" fill="#F1F5F9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">topics/&lt;slug&gt;.md</text>
+
+              <rect x="400" y="114" width="220" height="30" rx="5" fill="#0A1020" stroke="rgba(148,163,184,0.2)"/>
+              <text x="412" y="133" fill="#F1F5F9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">projects/&lt;slug&gt;.md</text>
+
+              <rect x="400" y="150" width="220" height="30" rx="5" fill="#0A1020" stroke="rgba(52,211,153,0.28)"/>
+              <text x="412" y="169" fill="#34D399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">.dream.lock + optional .git/</text>
+
+              <!-- Arrows Corpus <-> Host B -->
+              <line x1="640" y1="110" x2="688" y2="110" stroke="#FBBF24" stroke-width="2"/>
+              <polygon points="640,110 648,105 648,115" fill="#FBBF24"/>
+              <line x1="640" y1="172" x2="688" y2="172" stroke="#22D3EE" stroke-width="1.6" stroke-dasharray="4 4"/>
+              <text x="649" y="162" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">sync</text>
+
+              <!-- Host B Box -->
+              <rect x="692" y="24" width="258" height="172" rx="10" fill="#0A1020" stroke="rgba(148,163,184,0.22)" stroke-dasharray="5 4"/>
+              <text x="708" y="47" fill="#B4C2D6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">HOST B · OPTIONAL PEER</text>
+
+              <rect x="708" y="64" width="226" height="36" rx="6" fill="#121B33" stroke="rgba(148,163,184,0.22)"/>
+              <text x="821" y="86" text-anchor="middle" fill="#F1F5F9" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600">Antigravity / Hermes</text>
+
+              <rect x="708" y="114" width="226" height="66" rx="6" fill="#0E1528" stroke="rgba(34,211,238,0.34)"/>
+              <text x="720" y="133" fill="#22D3EE" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700">TIER 2 · OWN LOCAL SQLITE</text>
+              <text x="720" y="150" fill="#B4C2D6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8">~/.local/state/nrem/index.sqlite</text>
+              <text x="720" y="167" fill="#8C9CB5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8">Offline cached recall on drop</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 3-Tier Detail Cards -->
+        <div class="tier-grid">
+          <article class="tier-card">
+            <div class="tier-badge">
+              <span>Tier 1 · Config</span>
+              <span class="tier-perm">0700 / 0600</span>
+            </div>
+            <h3>Per-Host Configuration</h3>
+            <div class="tier-path">~/.config/nrem/config.json</div>
+            <p>
+              Atomic JSON storing relevance thresholds (<code>ambient_min_sim</code>, <code>ambient_rel_sim</code>, <code>ambient_top_k</code>), line cap (<code>max_lines=150</code>), <code>dream_runner</code>, <code>recall_indicator</code>, and resolved directories.
+            </p>
+            <div class="tier-contract">Precedence: CLI &rarr; Env &rarr; Config &rarr; XDG</div>
+          </article>
+
+          <article class="tier-card">
+            <div class="tier-badge">
+              <span>Tier 2 · Local State</span>
+              <span class="tier-perm">0700 · POSIX</span>
+            </div>
+            <h3>Disposable SQLite Index</h3>
+            <div class="tier-path">~/.local/state/nrem/</div>
+            <p>
+              Holds local <code>index.sqlite</code> (<code>WAL</code>, FTS5 <code>BM25</code> + word/prefix/4-gram/CJK TF-IDF RRF), locked 2&nbsp;MB rotating <code>hooks.log</code>, and bounded turn dedup caches. Delete anytime; <code>nrem sync</code> rebuilds in milliseconds.
+            </p>
+            <div class="tier-contract">Local disk per host &mdash; never on NFS/SMB/SSHFS</div>
+          </article>
+
+          <article class="tier-card">
+            <div class="tier-badge">
+              <span>Tier 3 · Corpus</span>
+              <span class="tier-perm">Plain UTF-8</span>
+            </div>
+            <h3>Portable Markdown + Git</h3>
+            <div class="tier-path">&lt;memory_dir&gt;/{topics,projects}/</div>
+            <p>
+              Human-auditable Markdown notes with single-line YAML <code>description</code>, inline provenance tags (<code>#direct</code>, <code>#time</code>, <code>#conv</code>, <code>#workspace</code>), atomic <code>.dream.lock</code> lease, and optional <code>.git/</code> history.
+            </p>
+            <div class="tier-contract">Default: ~/.local/share/nrem/memory/</div>
+          </article>
+        </div>
+
+        <!-- Core Guarantees -->
+        <h3 class="guarantees-heading">Core Operational Guarantees</h3>
+        <div class="principles-grid">
+          <article class="principle-card">
+            <h4>Zero Extra LLM Calls</h4>
+            <p>
+              Recall is pure local BM25 + TF-IDF math (<code>$0</code> API cost, zero external keys). The active agent synthesizes verified facts inline using context it already holds.
+            </p>
+          </article>
+
+          <article class="principle-card">
+            <h4>Zero Background Daemons</h4>
+            <p>
+              No vector DB server, no port conflicts, no <code>torch</code>/<code>onnxruntime</code> wheels. Ships on Python <code>&gt;= 3.11</code> stdlib alone with zero third-party runtime dependencies.
+            </p>
+          </article>
+
+          <article class="principle-card">
+            <h4>&lt; 150-Line Curated Notes</h4>
+            <p>
+              Enforced at write-time and audited by <code>nrem doctor</code>. Broad topics decompose cleanly into focused notes during nightly <code>nrem dream</code> 48h grooming.
+            </p>
+          </article>
+
+          <article class="principle-card">
+            <h4>38-Rule Zero-Secrets Gate</h4>
+            <p>
+              Lazy-compiled possessive regexes + scoped Shannon entropy (<code>&lt; 1 ms/note</code>, ReDoS-safe) hard-block credentials while allowing K8s kebab-case slugs like <code>secret: ingress-mtls-ca</code>.
+            </p>
+          </article>
+
+          <article class="principle-card">
+            <h4><code>SessionStart</code> &amp; <code>run_workflow</code> Guards</h4>
+            <p>
+              Antigravity hooks surface degraded storage on <code>SessionStart</code>, enforce pre-write rules across file/shell tools, and AST-inspect <code>run_workflow</code> scripts to prevent silent policy bypasses.
+            </p>
+          </article>
+
+          <article class="principle-card">
+            <h4><code>plugins.isolation: host</code> &amp; Hermes v1</h4>
+            <p>
+              Native Hermes <code>MemoryProvider</code> declares <code>provides_tools</code>, respects <code>turn_origin()</code> wakeups, stays prefix-cache-safe, and emits dataclass <code>AgentNotice</code> alerts compatible with <code>plugins.isolation: host</code>.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Copy-Paste Harness Setup Tabs -->
+    <section id="quickstart" class="section" aria-labelledby="quickstart-title">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">Quickstart</p>
+          <h2 id="quickstart-title" class="section-title">Install and verify in under a minute</h2>
+          <p class="section-subtitle">
+            One idempotent CLI provisions XDG config, <code>0700</code> local SQLite state, maintenance prompts, staged <code>systemd</code> user units, and vendored harness plugins.
+          </p>
+        </div>
+
+        <div class="tablist" role="tablist" aria-label="Harness installation guides" data-tablist="quickstart">
+          <button type="button" class="tab-btn" role="tab" id="qs-tab-antigravity" aria-selected="true" aria-controls="qs-panel-antigravity" data-qs-target="antigravity">
+            <span>Antigravity</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="qs-tab-hermes" aria-selected="false" aria-controls="qs-panel-hermes" tabindex="-1" data-qs-target="hermes">
+            <span>Hermes (v0.23+ / v1.0+)</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="qs-tab-multihost" aria-selected="false" aria-controls="qs-panel-multihost" tabindex="-1" data-qs-target="multihost">
+            <span>Shared Multi-Host Mount (NFS/SSHFS/CephFS)</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Antigravity -->
+        <div id="qs-panel-antigravity" class="setup-panel" role="tabpanel" aria-labelledby="qs-tab-antigravity">
+          <p class="setup-intro">
+            Provisions the vendored plugin at <code>~/.gemini/config/plugins/nrem</code> (<code>SessionStart</code>, <code>PreInvocation</code>, <code>PreToolUse</code>, <code>Stop</code>) and the scoped <code>nrem-memory</code> project for headless consolidation runs.
+          </p>
+
+          <div class="code-step">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-step-label">1. Install nrem CLI &amp; enable the Antigravity plugin</span>
+                <button type="button" class="copy-btn" data-copy-target="code-agy-1">Copy</button>
+              </div>
+              <pre id="code-agy-1"><code>uv tool install git+https://github.com/Twanislas/nrem.git
+nrem install antigravity
+agy plugin enable nrem</code></pre>
+            </div>
+          </div>
+
+          <div class="code-step">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-step-label">2. Audit health, permissions &amp; PreToolUse deny probe, then dry-run dream</span>
+                <button type="button" class="copy-btn" data-copy-target="code-agy-2">Copy</button>
+              </div>
+              <pre id="code-agy-2"><code>nrem doctor
+nrem dream --dry-run</code></pre>
+            </div>
+          </div>
+
+          <div class="code-step">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-step-label">3. Optional: enable nightly 04:00 consolidation timer &amp; corpus Git snapshots</span>
+                <button type="button" class="copy-btn" data-copy-target="code-agy-3">Copy</button>
+              </div>
+              <pre id="code-agy-3"><code>git -C ~/.local/share/nrem/memory init
+printf '.*\n.dream.lock\n' &gt;&gt; ~/.local/share/nrem/memory/.gitignore
+systemctl --user daemon-reload &amp;&amp; systemctl --user enable --now nrem-dream.timer</code></pre>
+            </div>
+          </div>
+
+          <div class="setup-callout">
+            <strong>Zero-<code>uv</code> stdlib fallback:</strong> On hosts with only <code>python3 &gt;= 3.11</code>, run <code>PYTHONPATH=src python3 -m nrem.cli install antigravity</code> from a clone to install a self-contained launcher at <code>~/.local/bin/nrem</code>.
+          </div>
+        </div>
+
+        <!-- Tab 2: Hermes -->
+        <div id="qs-panel-hermes" class="setup-panel" role="tabpanel" aria-labelledby="qs-tab-hermes" hidden>
+          <p class="setup-intro">
+            Registers native <code>NremMemoryProvider</code> (<code>requires_hermes: &gt;=0.23.0</code>) with 6 function-calling tools, synchronous <code>&lt; 50 ms</code> <code>prefetch()</code>, read-only non-primary contexts, <code>plugins.isolation: host</code> support, and a declarative dashboard config panel.
+          </p>
+
+          <div class="code-step">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-step-label">1. Install CLI &amp; provision the vendored Hermes plugin</span>
+                <button type="button" class="copy-btn" data-copy-target="code-hermes-1">Copy</button>
+              </div>
+              <pre id="code-hermes-1"><code>uv tool install git+https://github.com/Twanislas/nrem.git
+nrem install hermes</code></pre>
+            </div>
+          </div>
+
+          <div class="code-step">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-step-label">2. Set nrem as the active Hermes MemoryProvider</span>
+                <button type="button" class="copy-btn" data-copy-target="code-hermes-2">Copy</button>
+              </div>
+              <pre id="code-hermes-2"><code>hermes config set memory.provider nrem &amp;&amp; \
+hermes config set memory.memory_enabled false &amp;&amp; \
+hermes config set memory.user_profile_enabled true</code></pre>
+            </div>
+          </div>
+
+          <div class="code-step">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-step-label">3. Reload gateway (if running) &amp; verify health + dream runner</span>
+                <button type="button" class="copy-btn" data-copy-target="code-hermes-3">Copy</button>
+              </div>
+              <pre id="code-hermes-3"><code>systemctl --user restart hermes-gateway.service
+nrem doctor
+nrem dream --runner hermes --dry-run</code></pre>
+            </div>
+          </div>
+
+          <div class="setup-callout">
+            <strong>Multi-profile isolation:</strong> Prefix with <code>HERMES_HOME=~/.hermes/profiles/&lt;name&gt;</code> when running <code>nrem install hermes</code> to keep derived SQLite state isolated per profile under <code>&lt;HERMES_HOME&gt;/state/nrem</code>.
+          </div>
+        </div>
+
+        <!-- Tab 3: Shared Multi-Host Mount -->
+        <div id="qs-panel-multihost" class="setup-panel" role="tabpanel" aria-labelledby="qs-tab-multihost" hidden>
+          <p class="setup-intro">
+            Share one plain-Markdown <code>memory_dir</code> across workstations or agent VMs over NFS, SSHFS, or CephFS while keeping each host&rsquo;s <code>index.sqlite</code> strictly on local POSIX disk.
+          </p>
+
+          <div class="code-step">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-step-label">1. Mount shared corpus (recommended SSHFS atomic-rename &amp; fast-fail flags)</span>
+                <button type="button" class="copy-btn" data-copy-target="code-multi-1">Copy</button>
+              </div>
+              <pre id="code-multi-1"><code>sshfs user@storage-host:/srv/nrem-memory /mnt/nrem-memory \
+  -o idmap=user,workaround=rename,attr_timeout=2,entry_timeout=2,reconnect \
+  -o ConnectTimeout=3,ConnectionAttempts=1,ServerAliveInterval=15,ServerAliveCountMax=3</code></pre>
+            </div>
+          </div>
+
+          <div class="code-step">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-step-label">2. Point harnesses at the shared mount (local SQLite stays in ~/.local/state/nrem)</span>
+                <button type="button" class="copy-btn" data-copy-target="code-multi-2">Copy</button>
+              </div>
+              <pre id="code-multi-2"><code>uv tool install git+https://github.com/Twanislas/nrem.git
+nrem install antigravity hermes --memory-dir /mnt/nrem-memory
+git config --global --add safe.directory /mnt/nrem-memory</code></pre>
+            </div>
+          </div>
+
+          <div class="code-step">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-step-label">3. Verify mount health &amp; enable nrem-dream.timer on ONE host only</span>
+                <button type="button" class="copy-btn" data-copy-target="code-multi-3">Copy</button>
+              </div>
+              <pre id="code-multi-3"><code>nrem doctor
+nrem dream --dry-run
+# Enable nightly consolidation on a single designated host only:
+systemctl --user daemon-reload &amp;&amp; systemctl --user enable --now nrem-dream.timer</code></pre>
+            </div>
+          </div>
+
+          <div class="setup-callout is-warn">
+            <strong>Offline resilience &amp; bare-mountpoint protection:</strong> If the network mount drops or unmounts to an empty directory, <code>sync_index()</code> keeps your local cached SQLite rows alive for offline recall while writes fail closed (<code>ENOTCONN</code>) so an unmounted directory is never poisoned.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="footer-brand-row">
+            <span>nrem</span>
+            <span class="brand-version">Apache-2.0</span>
+          </div>
+        </div>
+
+        <ul class="footer-links" aria-label="Project documentation links">
+          <li><a href="https://github.com/Twanislas/nrem" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+          <li><a href="https://github.com/Twanislas/nrem/blob/main/README.md" target="_blank" rel="noopener noreferrer">README.md</a></li>
+          <li><a href="https://github.com/Twanislas/nrem/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a></li>
+          <li><a href="https://github.com/Twanislas/nrem/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">CONTRIBUTING.md</a></li>
+          <li><a href="https://github.com/Twanislas/nrem/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG.md</a></li>
+          <li><a href="https://github.com/Twanislas/nrem/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-disclaimer" role="note" aria-label="Personal project disclaimer">
+        <p>Disclaimer: This is a personal project. The views, code, and opinions expressed here are my own and do not represent those of my current or past employers.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div id="copy-live" class="sr-only" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---------------------------------------------------------------------
+       * Recall Simulator Scenarios
+       * Note: Scenario 4 uses a clearly synthetic redacted placeholder string
+       * so this document remains clean under nrem's 38-rule Zero-Secrets gate.
+       * ------------------------------------------------------------------- */
+      var SCENARIOS = {
+        targeted: {
+          tabId: "sim-tab-targeted",
+          activeHypnoNode: "hypno-node-recall",
+          context: "Turn 1 · Primary session · Corpus: 15 notes",
+          prompt: "\u201cWhy are prepared statements failing behind PgBouncer?\u201d",
+          deltaBadge: "97% fewer tokens · 57\u00d7 faster",
+          meterATitle: "Context Overhead (Injected Tokens)",
+          nremAPct: 3,
+          nremAVal: "~62 tok",
+          ragAPct: 100,
+          ragAVal: "~2,100 tok",
+          meterBTitle: "Hook / Retrieval Latency (ms)",
+          nremBPct: 2,
+          nremBVal: "3.2 ms",
+          ragBPct: 100,
+          ragBVal: "184.0 ms",
+          nremHeading: "nrem (PreInvocation)",
+          nremChipText: "\uD83E\uDDE0 nrem \u2014 recalled 1 memory",
+          nremChipClass: "status-chip chip-amber",
+          nremKpis: ["~62 tokens", "3.2 ms", "1 description", "0 LLM calls"],
+          nremPayloadClass: "payload-box is-nrem-amber",
+          nremPayload: [
+            "{",
+            "  \"injectSteps\": [{",
+            "    \"systemMessage\": {",
+            "      \"metadata\": { \"user_markdown\": \"\uD83E\uDDE0 nrem \u2014 recalled 1 memory\" },",
+            "      \"systemMessage\": \"<memory>...</memory>\"",
+            "    }",
+            "  }]",
+            "}",
+            "",
+            "// Injected <memory> body (~62 tokens):",
+            "<memory>",
+            "nrem recall hint (see NREM.md, section 3). Paths and descriptions",
+            "of potentially relevant memories; read a file before relying on it.",
+            "",
+            "=== MEMORIES ===",
+            "path: \"~/.local/share/nrem/memory/topics/postgres-pgbouncer.md\"",
+            "updated: \"2026-11-14\"  relevance: \"0.99\"",
+            "PostgreSQL PgBouncer transaction pooling pitfalls with prepared",
+            "statements, session GUCs, and advisory locks.",
+            "</memory>"
+          ].join("\n"),
+          nremNote: "Injects only `path`, `updated`, `relevance`, and the single-line YAML `description`. The agent runs `nrem read` / `memory_read` on demand when full runbook details are needed.",
+          ragHeading: "Naive Vector RAG (Top-K Dump)",
+          ragChipText: "4 raw chunks dumped",
+          ragChipClass: "status-chip chip-rose",
+          ragKpis: ["~2,100 tokens", "184.0 ms", "4 raw chunks", "1 embed API call"],
+          ragPayload: [
+            "[chunk 1/4 · score 0.78 · postgres-pgbouncer.md (lines 1-64)]",
+            "Full raw markdown body pasted verbatim into system prompt...",
+            "[chunk 2/4 · score 0.74 · postgres-pgbouncer.md (lines 48-112)]",
+            "Overlapping 16-line window repeating identical paragraphs...",
+            "[chunk 3/4 · score 0.69 · postgres-autovacuum.md (lines 12-78)]",
+            "Tangential bloat-tuning checklist unrelated to PgBouncer...",
+            "[chunk 4/4 · score 0.64 · chat-transcript-2026-09.txt]",
+            "Noisy raw debugging dead-end from an old psycopg2 timeout..."
+          ].join("\n"),
+          ragNote: "Forces four overlapping raw chunks into every turn, burning ~2,100 context tokens, busting upstream prompt caches, and paying network + embedding latency on every prompt."
+        },
+
+        bilingual: {
+          tabId: "sim-tab-bilingual",
+          activeHypnoNode: "hypno-node-recall",
+          context: "Turn 2 · Follow-up after PgBouncer migration turn (4 words <= followup_max_words=18)",
+          prompt: "\u201cSuper, applique \u00e7a maintenant\u201d",
+          deltaBadge: "0 extra tokens · cross-turn dedup",
+          meterATitle: "Context Overhead (Injected Tokens)",
+          nremAPct: 0,
+          nremAVal: "0 tok",
+          ragAPct: 88,
+          ragAVal: "~1,850 tok",
+          meterBTitle: "Hook / Retrieval Latency (ms)",
+          nremBPct: 2,
+          nremBVal: "2.1 ms",
+          ragBPct: 93,
+          ragBVal: "172.0 ms",
+          nremHeading: "nrem (PreInvocation)",
+          nremChipText: "Silent carry-over · deduped",
+          nremChipClass: "status-chip chip-emerald",
+          nremKpis: ["0 extra tokens", "2.1 ms", "EN+FR stopwords", "cache hit"],
+          nremPayloadClass: "payload-box is-nrem",
+          nremPayload: [
+            "{}",
+            "",
+            "// Internal hook trace (not injected into model context):",
+            "// 1. Folded & filtered EN+FR stopwords (\"ca\", \"maintenant\", \"et\")",
+            "// 2. Follow-up <= 18 words -> carried over prior PgBouncer query",
+            "// 3. Top match set == Turn 1 cached set in pre_invocation_cache.json",
+            "// 4. Skipped duplicate <memory> injection (re-injects only after compaction)"
+          ].join("\n"),
+          nremNote: "Bilingual EN+FR stopword filtering ignores filler words like `ça` and `et`, carries over the active topic cleanly (even across Hermes restarts via `on_turn_start`), and suppresses duplicate injection via `pre_invocation_cache.json`.",
+          ragHeading: "Naive Vector RAG (Top-K Dump)",
+          ragChipText: "4 unrelated chunks dumped",
+          ragChipClass: "status-chip chip-rose",
+          ragKpis: ["~1,850 tokens", "172.0 ms", "4 off-topic chunks", "1 embed API call"],
+          ragPayload: [
+            "[chunk 1/4 · score 0.52 · deploy-runbook-fr.md]",
+            "Generic checklist matched on French verb \"applique\"...",
+            "[chunk 2/4 · score 0.49 · terraform-apply-notes.md]",
+            "Unrelated Terraform plan/apply troubleshooting notes...",
+            "[chunk 3/4 · score 0.46 · css-apply-utilities.md]",
+            "Frontend styling note matched on token \"apply\"...",
+            "[chunk 4/4 · score 0.41 · chat-transcript-2026-10.txt]",
+            "Stale acknowledgement turn pulled from raw chat log..."
+          ].join("\n"),
+          ragNote: "Embeds the terse French follow-up cold with zero conversation carry-over, dragging four unrelated notes into context right as the agent prepares to edit code."
+        },
+
+        offtopic: {
+          tabId: "sim-tab-offtopic",
+          activeHypnoNode: "hypno-node-recall",
+          context: "Turn 1 · Off-topic query · Max TF-IDF cosine: 0.000 < ambient_min_sim (0.03)",
+          prompt: "\u201cWhat's the capital of Peru?\u201d",
+          deltaBadge: "100% silent · 0 tokens injected",
+          meterATitle: "Context Overhead (Injected Tokens)",
+          nremAPct: 0,
+          nremAVal: "0 tok",
+          ragAPct: 92,
+          ragAVal: "~1,940 tok",
+          meterBTitle: "Hook / Retrieval Latency (ms)",
+          nremBPct: 1,
+          nremBVal: "1.8 ms",
+          ragBPct: 91,
+          ragBVal: "168.0 ms",
+          nremHeading: "nrem (PreInvocation)",
+          nremChipText: "100% silent · below gate",
+          nremChipClass: "status-chip chip-emerald",
+          nremKpis: ["0 tokens", "1.8 ms", "0 memories", "0 LLM calls"],
+          nremPayloadClass: "payload-box is-nrem",
+          nremPayload: [
+            "{}",
+            "",
+            "// Internal hook trace (not injected into model context):",
+            "// 1. Unseen query terms receive max IDF weight -> cosine = 0.000",
+            "// 2. Gate max(ambient_min_sim=0.03, ambient_rel_sim=0.4 * best) rejects all rows",
+            "// 3. Emits empty JSON {} in 1.8 ms with zero UI recall badge"
+          ].join("\n"),
+          nremNote: "The dual absolute + relative relevance floor (`ambient_min_sim`, `ambient_rel_sim`) guarantees 6/6 (100%) silence on off-topic prompts in `nrem eval` — zero context pollution, zero wasted tokens.",
+          ragHeading: "Naive Vector RAG (Top-K Dump)",
+          ragChipText: "Forced top-4 neighbors",
+          ragChipClass: "status-chip chip-rose",
+          ragKpis: ["~1,940 tokens", "168.0 ms", "4 forced chunks", "1 embed API call"],
+          ragPayload: [
+            "[chunk 1/4 · score 0.34 · edge-cdn-geo-routing.md]",
+            "South America PoP routing table from edge proxy docs...",
+            "[chunk 2/4 · score 0.31 · i18n-timezone-offsets.md]",
+            "UTC-5 America/Lima offset entry from locale reference...",
+            "[chunk 3/4 · score 0.29 · billing-currency-codes.md]",
+            "ISO 4217 currency table snippet...",
+            "[chunk 4/4 · score 0.27 · travel-expense-policy.md]",
+            "Weakly related corpus paragraph forced by fixed top_k=4..."
+          ].join("\n"),
+          ragNote: "Fixed top-K nearest-neighbor lookup always returns K chunks even when nothing in the corpus is relevant, forcing ~1,940 distracting tokens into a one-sentence trivia question."
+        },
+
+        secret: {
+          tabId: "sim-tab-secret",
+          activeHypnoNode: "hypno-node-write",
+          context: "Tool call · write_file(\"topics/ci-release.md\") containing a live GitHub PAT (shown redacted below)",
+          prompt: "write_file(\"topics/ci-release.md\", \"... Release bot uses ghp_REDACTED_EXAMPLE_000000000000000000 ...\")",
+          deltaBadge: "Hard-denied pre-disk · 0 bytes written",
+          meterATitle: "Secret Exposure Surface",
+          nremAPct: 0,
+          nremAVal: "0 bytes",
+          ragAPct: 100,
+          ragAVal: "Leaked",
+          meterBTitle: "Pre-Write Guard Latency (ms)",
+          nremBPct: 1,
+          nremBVal: "0.6 ms",
+          ragBPct: 79,
+          ragBVal: "145.0 ms",
+          nremHeading: "nrem (PreToolUse + nrem write)",
+          nremChipText: "decision: \"deny\" · blocked",
+          nremChipClass: "status-chip chip-amber",
+          nremKpis: ["0 bytes written", "0.6 ms", "38 deterministic rules", "ReDoS-safe"],
+          nremPayloadClass: "payload-box is-nrem-amber",
+          nremPayload: [
+            "{",
+            "  \"decision\": \"deny\",",
+            "  \"reason\": \"ZERO-SECRETS POLICY VIOLATION (GitHub Personal/App Token): Credentials, tokens, API keys, passwords, and private keys are strictly forbidden in memory, rule, and prompt files. Record only the variable name or secret file path.\"",
+            "}",
+            "",
+            "// Enforced identically across:",
+            "// - Antigravity PreToolUse (file tools, run_command, run_workflow AST)",
+            "// - CLI nrem write & Hermes memory_write / memory_patch",
+            "// - nrem dream staged Git index scan before commit"
+          ].join("\n"),
+          nremNote: "Blocks credentials deterministically before disk touch using lazy-compiled possessive regexes and scoped Shannon entropy, while still permitting K8s/DevOps slugs like `secret: ingress-mtls-ca` in YAML.",
+          ragHeading: "Naive Vector RAG (Auto-Ingest)",
+          ragChipText: "Secret persisted & embedded",
+          ragChipClass: "status-chip chip-rose",
+          ragKpis: ["Secret leaked", "145.0 ms", "Embed API", "Indexed verbatim"],
+          ragPayload: [
+            "POST https://api.embedding-vendor.example/v1/embeddings -> 200 OK",
+            "UPSERT vector_collection.memories (id: mem_94a81f):",
+            "  text: \"Release bot uses ghp_REDACTED_EXAMPLE_000000000000000000...\"",
+            "  status: \"indexed\"",
+            "",
+            "// Next unrelated CI query retrieves the raw credential chunk",
+            "// directly into another session's prompt window."
+          ].join("\n"),
+          ragNote: "Prompt-level \"please don't save secrets\" instructions fail under long debugging sessions. The leaked token is shipped to an embedding endpoint and silently stored in the vector DB."
+        }
+      };
+
+      /* Safe inline backtick-to-<code> renderer (DOM nodes only, no innerHTML) */
+      function renderFormattedNote(el, text) {
+        el.textContent = "";
+        var parts = text.split("`");
+        for (var i = 0; i < parts.length; i++) {
+          if (!parts[i]) continue;
+          if (i % 2 === 1) {
+            var codeEl = document.createElement("code");
+            codeEl.textContent = parts[i];
+            el.appendChild(codeEl);
+          } else {
+            el.appendChild(document.createTextNode(parts[i]));
+          }
+        }
+      }
+
+      /* Helper: update active hypnogram highlight */
+      function setHypnoActive(activeId) {
+        var nodes = document.querySelectorAll(".hypno-stage-node");
+        for (var i = 0; i < nodes.length; i++) {
+          if (nodes[i].id === activeId) {
+            nodes[i].classList.add("is-active");
+          } else {
+            nodes[i].classList.remove("is-active");
+          }
+        }
+      }
+
+      /* Render selected scenario into the simulator panel */
+      function renderScenario(key) {
+        var s = SCENARIOS[key];
+        if (!s) return;
+
+        var panel = document.getElementById("sim-panel");
+        panel.setAttribute("aria-labelledby", s.tabId);
+
+        document.getElementById("sim-context").textContent = s.context;
+        document.getElementById("sim-prompt").textContent = s.prompt;
+        document.getElementById("sim-delta").textContent = s.deltaBadge;
+
+        document.getElementById("meter-a-title").textContent = s.meterATitle;
+        document.getElementById("bar-nrem-a").style.width = s.nremAPct + "%";
+        document.getElementById("val-nrem-a").textContent = s.nremAVal;
+        document.getElementById("bar-rag-a").style.width = s.ragAPct + "%";
+        document.getElementById("val-rag-a").textContent = s.ragAVal;
+
+        document.getElementById("meter-b-title").textContent = s.meterBTitle;
+        document.getElementById("bar-nrem-b").style.width = s.nremBPct + "%";
+        document.getElementById("val-nrem-b").textContent = s.nremBVal;
+        document.getElementById("bar-rag-b").style.width = s.ragBPct + "%";
+        document.getElementById("val-rag-b").textContent = s.ragBVal;
+
+        document.getElementById("nrem-heading").textContent = s.nremHeading;
+        var nremChip = document.getElementById("nrem-chip");
+        nremChip.textContent = s.nremChipText;
+        nremChip.className = s.nremChipClass;
+
+        var nremKpisEl = document.getElementById("nrem-kpis");
+        nremKpisEl.textContent = "";
+        for (var i = 0; i < s.nremKpis.length; i++) {
+          var tagA = document.createElement("span");
+          tagA.className = "kpi-tag";
+          tagA.textContent = s.nremKpis[i];
+          nremKpisEl.appendChild(tagA);
+        }
+
+        var nremPayloadEl = document.getElementById("nrem-payload");
+        nremPayloadEl.className = s.nremPayloadClass;
+        nremPayloadEl.textContent = s.nremPayload;
+        renderFormattedNote(document.getElementById("nrem-note"), s.nremNote);
+
+        document.getElementById("rag-heading").textContent = s.ragHeading;
+        var ragChip = document.getElementById("rag-chip");
+        ragChip.textContent = s.ragChipText;
+        ragChip.className = s.ragChipClass;
+
+        var ragKpisEl = document.getElementById("rag-kpis");
+        ragKpisEl.textContent = "";
+        for (var j = 0; j < s.ragKpis.length; j++) {
+          var tagB = document.createElement("span");
+          tagB.className = "kpi-tag";
+          tagB.textContent = s.ragKpis[j];
+          ragKpisEl.appendChild(tagB);
+        }
+
+        document.getElementById("rag-payload").textContent = s.ragPayload;
+        renderFormattedNote(document.getElementById("rag-note"), s.ragNote);
+
+        setHypnoActive(s.activeHypnoNode);
+      }
+
+      /* Accessible Tablist Wiring (click + ArrowLeft/ArrowRight/Home/End) */
+      function initTablist(container, onActivate) {
+        var tabs = Array.prototype.slice.call(container.querySelectorAll('[role="tab"]'));
+
+        function activateTab(tab, moveFocus) {
+          for (var i = 0; i < tabs.length; i++) {
+            var isSelected = tabs[i] === tab;
+            tabs[i].setAttribute("aria-selected", isSelected ? "true" : "false");
+            tabs[i].setAttribute("tabindex", isSelected ? "0" : "-1");
+          }
+          if (moveFocus) {
+            tab.focus();
+          }
+          onActivate(tab);
+        }
+
+        for (var i = 0; i < tabs.length; i++) {
+          (function (tab, idx) {
+            tab.addEventListener("click", function () {
+              activateTab(tab, false);
+            });
+            tab.addEventListener("keydown", function (event) {
+              var nextIdx = null;
+              if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                nextIdx = (idx + 1) % tabs.length;
+              } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                nextIdx = (idx - 1 + tabs.length) % tabs.length;
+              } else if (event.key === "Home") {
+                nextIdx = 0;
+              } else if (event.key === "End") {
+                nextIdx = tabs.length - 1;
+              }
+              if (nextIdx !== null) {
+                event.preventDefault();
+                activateTab(tabs[nextIdx], true);
+              }
+            });
+          })(tabs[i], i);
+        }
+      }
+
+      var simTablist = document.querySelector('[data-tablist="simulator"]');
+      if (simTablist) {
+        initTablist(simTablist, function (tab) {
+          renderScenario(tab.getAttribute("data-scenario"));
+        });
+      }
+
+      var qsTablist = document.querySelector('[data-tablist="quickstart"]');
+      if (qsTablist) {
+        initTablist(qsTablist, function (tab) {
+          var targetKey = tab.getAttribute("data-qs-target");
+          var panels = document.querySelectorAll(".setup-panel");
+          for (var i = 0; i < panels.length; i++) {
+            panels[i].hidden = panels[i].id !== "qs-panel-" + targetKey;
+          }
+        });
+      }
+
+      /* One-Click Copy Buttons with file:// / non-HTTPS fallback */
+      function fallbackCopy(text, triggerEl) {
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.top = "-9999px";
+        area.style.left = "-9999px";
+        document.body.appendChild(area);
+        area.select();
+        if (typeof area.setSelectionRange === "function") {
+          area.setSelectionRange(0, text.length);
+        }
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (_err) {
+          ok = false;
+        }
+        document.body.removeChild(area);
+        if (triggerEl && typeof triggerEl.focus === "function") {
+          triggerEl.focus();
+        }
+        return ok;
+      }
+
+      function markCopied(button, ok) {
+        var live = document.getElementById("copy-live");
+        var original = button.getAttribute("data-label") || "Copy";
+        if (!button.getAttribute("data-label")) {
+          button.setAttribute("data-label", original);
+        }
+        if (ok) {
+          button.textContent = "Copied";
+          button.classList.add("is-copied");
+          if (live) live.textContent = "Command snippet copied to clipboard.";
+        } else {
+          button.textContent = "Select & Copy";
+          if (live) live.textContent = "Clipboard unavailable; please copy manually.";
+        }
+        window.clearTimeout(button._copyTimer);
+        button._copyTimer = window.setTimeout(function () {
+          button.textContent = original;
+          button.classList.remove("is-copied");
+        }, 1800);
+      }
+
+      var copyButtons = document.querySelectorAll(".copy-btn");
+      for (var c = 0; c < copyButtons.length; c++) {
+        copyButtons[c].addEventListener("click", function (event) {
+          var btn = event.currentTarget;
+          var targetId = btn.getAttribute("data-copy-target");
+          var codeEl = targetId ? document.getElementById(targetId) : null;
+          if (!codeEl) return;
+          var text = codeEl.textContent || "";
+
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(
+              function () { markCopied(btn, true); },
+              function () { markCopied(btn, fallbackCopy(text, btn)); }
+            );
+          } else {
+            markCopied(btn, fallbackCopy(text, btn));
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

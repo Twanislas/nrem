@@ -1,0 +1,12 @@
+{
+  "name": "nrem",
+  "version": "0.1.0",
+  "displayName": "nrem",
+  "description": "Harness-agnostic Markdown + SQLite hybrid memory engine with ambient recall, loop-safe synthesis nudges, Zero-Secrets enforcement, and autonomous corpus consolidation.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Read and execute ~/.gemini/config/plugins/nrem/prompts/MEMORY_BOOTSTRAP.md now.",
+    "Read and execute ~/.gemini/config/plugins/nrem/prompts/MEMORY_STUDY.md on this workspace.",
+    "Read and execute ~/.gemini/config/plugins/nrem/prompts/DREAM_PROMPT.md now."
+  ]
+}

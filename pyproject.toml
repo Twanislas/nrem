@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nrem"
+version = "0.1.0"
+description = "Harness-agnostic Markdown + SQLite memory engine for AI agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Twanislas" }]
+keywords = ["ai-agents", "memory", "markdown", "sqlite", "fts5", "antigravity", "hermes", "xdg"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Twanislas/nrem"
+Repository = "https://github.com/Twanislas/nrem"
+Issues = "https://github.com/Twanislas/nrem/issues"
+Documentation = "https://github.com/Twanislas/nrem#readme"
+
+[project.scripts]
+nrem = "nrem.cli:main"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nrem = ["py.typed", "prompts/*.md", "systemd/*.service", "systemd/*.timer"]

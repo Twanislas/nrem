@@ -1,0 +1,35 @@
+name: Feature Request
+description: Propose a new capability, harness adapter, or improvement for nrem.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Motivation
+      description: What workflow gap or operational pain point does this solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the CLI flag, config key, hook behavior, or plugin API change you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any alternative designs or workarounds you evaluated.
+
+  - type: checkboxes
+    id: adrs
+    attributes:
+      label: Architecture Alignment
+      options:
+        - label: Compatible with nrem's zero-third-party-runtime-dependencies & zero-extra-LLM-calls design (or explicitly explains any trade-off).
+          required: false

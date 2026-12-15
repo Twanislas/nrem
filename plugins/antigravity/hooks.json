@@ -1,0 +1,38 @@
+{
+  "nrem-memory": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./bin/nrem-hook session-start",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content|write_file|edit_file|notebook_edit|sed_file|run_command|run_workflow",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./bin/nrem-hook pre-tool-use",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "./bin/nrem-hook pre-invocation",
+        "timeout": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./bin/nrem-hook stop",
+        "timeout": 5
+      }
+    ]
+  }
+}

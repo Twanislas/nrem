@@ -1,0 +1,14 @@
+[Unit]
+Description=Run nrem Memory Consolidation (Dreaming) Timer
+
+[Timer]
+# Customize schedule as needed (e.g. via `systemctl --user edit nrem-dream.timer`)
+OnCalendar=*-*-* 04:00:00
+# Disable catch-up runs: nightly consolidation is idempotent, so waiting for the
+# next scheduled nightly window avoids racing interactive daytime sessions or
+# firing midday after boots/restarts or OnCalendar adjustments.
+Persistent=false
+RandomizedDelaySec=5m
+
+[Install]
+WantedBy=timers.target

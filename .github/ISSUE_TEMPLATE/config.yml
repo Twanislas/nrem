@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability (Private)
+    url: https://github.com/Twanislas/nrem/security/advisories/new
+    about: Privately report security issues, containment escapes, or Zero-Secrets scanner bypasses.
+  - name: Interactive Showcase & Quickstart
+    url: https://twanislas.github.io/nrem/
+    about: Architecture overview, interactive recall simulator, and harness setup commands.

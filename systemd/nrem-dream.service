@@ -1,0 +1,11 @@
+[Unit]
+Description=nrem Nightly Memory Consolidation (Dreaming)
+After=antigravity-cli-daemon.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=15m
+Environment="PATH=%h/.local/bin:%h/.gemini/bin:%h/.hermes/hermes-agent/.hermes/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/env nrem dream
+StandardOutput=journal
+StandardError=journal

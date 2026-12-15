@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-package:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version:
+          - "3.11"
+          - "3.12"
+          - "3.13"
+          - "3.14"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install build backend for packaging tests
+        run: python -m pip install --upgrade pip "setuptools>=77" build
+
+      - name: Run unit tests
+        run: |
+          python3 --version
+          make test
+
+      - name: Run retrieval eval benchmark
+        run: make eval
+
+      - name: Verify synced prompt and systemd mirrors
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          def check_mirrors(label: str, dirs: list[Path]) -> None:
+              canonical = dirs[0]
+              base_entries = sorted(canonical.iterdir(), key=lambda p: p.name)
+              if not base_entries:
+                  sys.exit(f"{label}: canonical directory {canonical} is empty")
+              for entry in base_entries:
+                  if entry.is_symlink() or not entry.is_file():
+                      sys.exit(f"{label}: non-regular or symlink entry in {canonical}: {entry.name}")
+              base_files = [entry.name for entry in base_entries]
+              for mirror in dirs[1:]:
+                  mirror_entries = sorted(mirror.iterdir(), key=lambda p: p.name)
+                  for entry in mirror_entries:
+                      if entry.is_symlink() or not entry.is_file():
+                          sys.exit(f"{label}: non-regular or symlink entry in {mirror}: {entry.name}")
+                  mirror_files = [entry.name for entry in mirror_entries]
+                  if mirror_files != base_files:
+                      sys.exit(
+                          f"{label}: filename mismatch between {canonical} ({base_files}) "
+                          f"and {mirror} ({mirror_files})"
+                      )
+                  for name in base_files:
+                      src_bytes = (canonical / name).read_bytes()
+                      dst_bytes = (mirror / name).read_bytes()
+                      if src_bytes != dst_bytes:
+                          sys.exit(f"{label}: byte mismatch for {name} in {mirror}")
+              print(f"OK: {label} synced across {', '.join(str(d) for d in dirs)} ({len(base_files)} files)")
+
+          check_mirrors(
+              "prompts",
+              [
+                  Path("prompts"),
+                  Path("src/nrem/prompts"),
+                  Path("plugins/antigravity/prompts"),
+              ],
+          )
+          check_mirrors(
+              "systemd",
+              [
+                  Path("systemd"),
+                  Path("src/nrem/systemd"),
+              ],
+          )
+          PY
+
+      - name: Build wheel and sdist
+        run: python -m build --no-isolation
+
+      - name: Verify built archives exclude private and vendored files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import sys
+          import tarfile
+          import zipfile
+
+          dist_dir = Path("dist")
+          wheels = sorted(dist_dir.glob("*.whl"))
+          sdists = sorted(dist_dir.glob("*.tar.gz"))
+          if len(wheels) != 1 or len(sdists) != 1:
+              sys.exit(f"Expected 1 wheel and 1 sdist in dist/, found wheels={wheels}, sdists={sdists}")
+
+          forbidden_names = {"ROADMAP.md", "MIGRATION.md"}
+
+          def check_members(archive_label: str, members: list[str]) -> None:
+              bad: list[str] = []
+              for raw in members:
+                  parts = PurePosixPath(raw).parts
+                  if any(part in forbidden_names for part in parts):
+                      bad.append(raw)
+                      continue
+                  for idx in range(len(parts) - 2):
+                      if parts[idx] == "plugins" and parts[idx + 2] == "vendor":
+                          bad.append(raw)
+                          break
+              if bad:
+                  sys.exit(f"{archive_label} leaked forbidden paths: {bad}")
+              print(f"OK: {archive_label} clean ({len(members)} entries)")
+
+          with zipfile.ZipFile(wheels[0]) as zf:
+              whl_names = zf.namelist()
+              check_members(wheels[0].name, whl_names)
+              if "nrem/py.typed" not in whl_names:
+                  sys.exit("Missing PEP 561 marker nrem/py.typed in wheel")
+
+          with tarfile.open(sdists[0], "r:gz") as tf:
+              check_members(sdists[0].name, tf.getnames())
+          PY
+
+      - name: Smoke-test installed wheel in a clean venv outside the repository
+        run: |
+          WHEEL_PATH="$(python3 -c 'from pathlib import Path; print(sorted(Path("dist").glob("*.whl"))[0].resolve())')"
+          SMOKE_DIR="$(mktemp -d /tmp/nrem-ci-smoke.XXXXXX)"
+          trap 'rm -rf "$SMOKE_DIR"' EXIT
+
+          python3 -m venv "$SMOKE_DIR/venv"
+          "$SMOKE_DIR/venv/bin/pip" install --no-deps "$WHEEL_PATH"
+
+          cd /tmp
+          unset PYTHONPATH
+          export XDG_CONFIG_HOME="$SMOKE_DIR/xdg-config"
+          export XDG_STATE_HOME="$SMOKE_DIR/xdg-state"
+          export XDG_DATA_HOME="$SMOKE_DIR/xdg-data"
+
+          "$SMOKE_DIR/venv/bin/nrem" --version
+          "$SMOKE_DIR/venv/bin/nrem" --help >/dev/null
+          "$SMOKE_DIR/venv/bin/nrem" eval
+          "$SMOKE_DIR/venv/bin/nrem" config --json | "$SMOKE_DIR/venv/bin/python" -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          assert "memory_dir" in data and "state_dir" in data and "dream_auto_archive_clean" in data, data
+          print("OK: clean-venv wheel smoke test passed")
+          '

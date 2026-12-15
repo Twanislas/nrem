@@ -1,0 +1,30 @@
+include README.md
+include CHANGELOG.md
+include SECURITY.md
+include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+include LICENSE
+include NOTICE
+include Makefile
+include pyproject.toml
+include setup.py
+include assets/logo.svg
+include src/nrem/py.typed
+include prompts/*.md
+include systemd/*
+recursive-include plugins/antigravity *
+recursive-include plugins/hermes *
+include tests/*.py
+recursive-include tests/fixtures *
+
+prune plugins/*/vendor
+prune src/nrem/_bundled
+prune .venv
+prune venv
+prune build
+prune dist
+prune .pytest_cache
+prune .ruff_cache
+prune .mypy_cache
+global-exclude *.py[cod] __pycache__
+global-exclude __pycache__/* .DS_Store *.sqlite *.sqlite-* *.db *.log *.log.* .dream.lock

@@ -1,0 +1,13 @@
+name: nrem
+version: "0.1.0"
+description: "Autonomous Markdown + SQLite FTS5/TF-IDF memory provider for AI agents."
+author: "Twanislas"
+license: "Apache-2.0"
+requires_hermes: ">=0.23.0"
+provides_tools:
+  - memory_search
+  - memory_similar
+  - memory_read
+  - memory_write
+  - memory_patch
+  - memory_delete

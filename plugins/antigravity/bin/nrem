@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Antigravity plugin CLI shim exposing `nrem` on the plugin `bin/` PATH."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import sys
+
+
+def _lexical_abspath(value: str | Path) -> Path:
+    """Normalize a path lexically without following symlinks (`abspath(expanduser(expandvars))`)."""
+    expanded = os.path.expanduser(os.path.expandvars(str(value)))
+    return Path(os.path.abspath(expanded))
+
+
+def _resolve_lexical_plugin_dir() -> Path:
+    """Determine the installed plugin directory lexically without resolving symlinks into the repo."""
+    env_override = os.environ.get("NREM_AGY_PLUGIN_DIR", "").strip()
+    if env_override:
+        return _lexical_abspath(env_override)
+
+    plugin_root_env = os.environ.get("PLUGIN_ROOT", "").strip()
+    if plugin_root_env:
+        return _lexical_abspath(plugin_root_env)
+
+    default_installed = _lexical_abspath("~/.gemini/config/plugins/nrem")
+    try:
+        if (default_installed.exists() or os.path.islink(default_installed)) and (
+            Path(default_installed).resolve() == Path(__file__).resolve().parent.parent
+        ):
+            return default_installed
+    except OSError:
+        pass
+
+    return _lexical_abspath(__file__).parent.parent
+
+
+def _bootstrap_sys_path(
+    lexical_plugin_dir: Path | None = None,
+    resolved_plugin_dir: Path | None = None,
+) -> None:
+    """Bootstrap `sys.path`: repo `../../src` first in a checkout (unless `NREM_FORCE_VENDOR=1`), else `vendor/`."""
+    lex_dir = lexical_plugin_dir or _resolve_lexical_plugin_dir()
+    res_dir = resolved_plugin_dir or Path(__file__).resolve().parent.parent
+
+    vendor_candidates = [lex_dir / "vendor", res_dir / "vendor"]
+    lex_repo = Path(os.path.abspath(lex_dir / ".." / ".."))
+    res_repo = res_dir.parent.parent
+    src_candidates = [lex_repo / "src", res_repo / "src"]
+
+    prefer_repo_src = os.environ.get("NREM_FORCE_VENDOR") != "1" and (
+        (lex_repo / "pyproject.toml").is_file() or (res_repo / "pyproject.toml").is_file()
+    )
+
+    def _collect_vendors(out: list[str]) -> None:
+        for cand in vendor_candidates:
+            cand_str = str(cand)
+            if cand.is_dir() and cand_str not in out:
+                out.append(cand_str)
+
+    def _collect_srcs(out: list[str]) -> None:
+        for cand in src_candidates:
+            cand_str = str(cand)
+            if (cand / "nrem").is_dir() and cand_str not in out:
+                out.append(cand_str)
+
+    ordered: list[str] = []
+    if prefer_repo_src:
+        _collect_srcs(ordered)
+        _collect_vendors(ordered)
+    else:
+        _collect_vendors(ordered)
+        _collect_srcs(ordered)
+
+    for entry in reversed(ordered):
+        while entry in sys.path:
+            sys.path.remove(entry)
+        sys.path.insert(0, entry)
+
+
+_bootstrap_sys_path()
+
+from nrem.cli import main  # noqa: E402
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
